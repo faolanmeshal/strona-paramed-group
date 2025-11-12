@@ -1,0 +1,14 @@
+# Paramed Group - Robots.txt
+User-agent: *
+Allow: /
+
+# Disallow admin areas
+Disallow: /admin.html
+Disallow: /messages.html
+Disallow: /js/admin-simple-working.js
+
+# Sitemap location
+Sitemap: https://www.paramed-group.pl/sitemap.xml
+
+# Crawl-delay
+Crawl-delay: 10

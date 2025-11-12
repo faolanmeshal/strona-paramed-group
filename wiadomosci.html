@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="pl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wiadomości - Paramed Group</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+            position: relative;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="25" cy="25" r="1" fill="rgba(255,255,255,0.1)"/><circle cx="75" cy="75" r="1" fill="rgba(255,255,255,0.1)"/><circle cx="50" cy="10" r="0.5" fill="rgba(255,255,255,0.05)"/><circle cx="10" cy="60" r="0.5" fill="rgba(255,255,255,0.05)"/><circle cx="90" cy="40" r="0.5" fill="rgba(255,255,255,0.05)"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>');
+            opacity: 0.3;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            position: relative;
+            z-index: 1;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            border: 1px solid #dee2e6;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-number {
+            font-size: 3rem;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        .stat-label {
+            color: #6c757d;
+            font-size: 1.1rem;
+            font-weight: 500;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 123, 255, 0.3);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #28a745 0%, #1e7e34 100%);
+            color: white;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+            color: white;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 60px;
+            color: #6c757d;
+        }
+
+        .loading::after {
+            content: '';
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #007bff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-left: 15px;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .message-card {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .message-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .message-card.unread {
+            border-left: 5px solid #007bff;
+            background: linear-gradient(135deg, #f8f9ff 0%, #ffffff 100%);
+        }
+
+        .message-header {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .message-info h3 {
+            color: #2c3e50;
+            font-size: 1.3rem;
+            margin-bottom: 5px;
+        }
+
+        .message-email {
+            color: #6c757d;
+            font-size: 0.95rem;
+        }
+
+        .message-meta {
+            text-align: right;
+        }
+
+        .message-date {
+            color: #6c757d;
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+        }
+
+        .status-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-new {
+            background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+            color: #155724;
+        }
+
+        .status-read {
+            background: linear-gradient(135deg, #e2e3e5 0%, #d6d8db 100%);
+            color: #6c757d;
+        }
+
+        .message-body {
+            padding: 25px;
+        }
+
+        .message-subject {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .message-text {
+            color: #495057;
+            line-height: 1.6;
+            margin-bottom: 15px;
+            white-space: pre-wrap;
+        }
+
+        .message-phone {
+            color: #6c757d;
+            font-size: 0.9rem;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .message-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 80px 20px;
+            color: #6c757d;
+        }
+
+        .empty h3 {
+            font-size: 2rem;
+            margin-bottom: 15px;
+            color: #495057;
+        }
+
+        .error {
+            background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
+            color: #721c24;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border: 1px solid #f5c6cb;
+        }
+
+        .error strong {
+            display: block;
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                padding: 30px 20px;
+            }
+
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .content {
+                padding: 20px;
+            }
+
+            .stats {
+                grid-template-columns: 1fr;
+                gap: 15px;
+            }
+
+            .message-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .message-meta {
+                text-align: left;
+            }
+
+            .message-actions {
+                justify-content: center;
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📧 Wiadomości z formularza kontaktowego</h1>
+            <p>Zarządzaj wiadomościami od klientów</p>
+        </div>
+
+        <div class="content">
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-number" id="total-count">-</div>
+                    <div class="stat-label">Wszystkie wiadomości</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="new-count">-</div>
+                    <div class="stat-label">Nowe wiadomości</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="read-count">-</div>
+                    <div class="stat-label">Przeczytane</div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="btn btn-primary" onclick="loadMessages()">
+                    🔄 Odśwież
+                </button>
+                <button class="btn btn-success" onclick="markAllAsRead()">
+                    ✅ Oznacz wszystkie jako przeczytane
+                </button>
+            </div>
+
+            <div id="loading" class="loading">
+                Ładowanie wiadomości...
+            </div>
+
+            <div id="messages" style="display: none;">
+                <!-- Wiadomości będą tutaj -->
+            </div>
+
+            <div id="empty" class="empty" style="display: none;">
+                <h3>📭 Brak wiadomości</h3>
+                <p>Nie ma jeszcze żadnych wiadomości z formularza kontaktowego.</p>
+            </div>
+
+            <div id="error" class="error" style="display: none;">
+                <strong>❌ Błąd!</strong>
+                <p>Nie udało się załadować wiadomości. Sprawdź połączenie z internetem i spróbuj ponownie.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let messages = [];
+        let isLoading = false;
+
+        // Enhanced error handling
+        function showError(message) {
+            console.error('❌ Error:', message);
+            const errorDiv = document.getElementById('error');
+            const loadingDiv = document.getElementById('loading');
+            const messagesDiv = document.getElementById('messages');
+            const emptyDiv = document.getElementById('empty');
+
+            loadingDiv.style.display = 'none';
+            messagesDiv.style.display = 'none';
+            emptyDiv.style.display = 'none';
+            errorDiv.style.display = 'block';
+            errorDiv.innerHTML = `<strong>❌ Błąd!</strong><p>${message}</p>`;
+        }
+
+        // Enhanced loading state
+        function showLoading() {
+            isLoading = true;
+            const loadingDiv = document.getElementById('loading');
+            const messagesDiv = document.getElementById('messages');
+            const emptyDiv = document.getElementById('empty');
+            const errorDiv = document.getElementById('error');
+
+            loadingDiv.style.display = 'block';
+            messagesDiv.style.display = 'none';
+            emptyDiv.style.display = 'none';
+            errorDiv.style.display = 'none';
+        }
+
+        // Enhanced success state
+        function showMessages() {
+            isLoading = false;
+            const loadingDiv = document.getElementById('loading');
+            const messagesDiv = document.getElementById('messages');
+            const emptyDiv = document.getElementById('empty');
+            const errorDiv = document.getElementById('error');
+
+            loadingDiv.style.display = 'none';
+            errorDiv.style.display = 'none';
+
+            if (messages.length === 0) {
+                emptyDiv.style.display = 'block';
+                messagesDiv.style.display = 'none';
+            } else {
+                emptyDiv.style.display = 'none';
+                messagesDiv.style.display = 'block';
+                displayMessages();
+                updateStats();
+            }
+        }
+
+        // Enhanced API call with retry logic
+        async function fetchWithRetry(url, options = {}, retries = 3) {
+            for (let i = 0; i < retries; i++) {
+                try {
+                    console.log(`📡 Attempt ${i + 1}/${retries}: Fetching ${url}`);
+                    const response = await fetch(url, {
+                        ...options,
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            ...options.headers
+                        }
+                    });
+
+                    console.log(`📡 Response status: ${response.status}`);
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                    }
+
+                    const data = await response.json();
+                    console.log(`✅ Success: Received ${Array.isArray(data) ? data.length : 'data'}`);
+                    return data;
+
+                } catch (error) {
+                    console.error(`❌ Attempt ${i + 1} failed:`, error.message);
+
+                    if (i === retries - 1) {
+                        throw error;
+                    }
+
+                    // Wait before retry
+                    await new Promise(resolve => setTimeout(resolve, 1000 * (i + 1)));
+                }
+            }
+        }
+
+        // Main function to load messages
+        async function loadMessages() {
+            if (isLoading) {
+                console.log('⏳ Already loading, skipping...');
+                return;
+            }
+
+            showLoading();
+
+            try {
+                console.log('🚀 Starting to load messages...');
+                messages = await fetchWithRetry('/api/messages');
+                console.log('📥 Loaded messages:', messages.length);
+
+                showMessages();
+
+            } catch (error) {
+                console.error('💥 Failed to load messages:', error);
+                showError(`Nie udało się załadować wiadomości: ${error.message}`);
+            }
+        }
+
+        // Enhanced message display
+        function displayMessages() {
+            const messagesDiv = document.getElementById('messages');
+
+            messagesDiv.innerHTML = messages.map((msg, index) => `
+                <div class="message-card fade-in ${msg.is_read ? '' : 'unread'}" style="animation-delay: ${index * 0.1}s">
+                    <div class="message-header">
+                        <div class="message-info">
+                            <h3>${escapeHtml(msg.name)}</h3>
+                            <div class="message-email">📧 ${escapeHtml(msg.email)}</div>
+                        </div>
+                        <div class="message-meta">
+                            <div class="message-date">📅 ${formatDate(msg.created_at)}</div>
+                            <div class="status-badge ${msg.is_read ? 'status-read' : 'status-new'}">
+                                ${msg.is_read ? 'Przeczytana' : 'Nowa'}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="message-body">
+                        <div class="message-subject">📝 ${escapeHtml(msg.subject)}</div>
+                        <div class="message-text">${escapeHtml(msg.message)}</div>
+                        ${msg.phone ? `<div class="message-phone">📞 ${escapeHtml(msg.phone)}</div>` : ''}
+                        <div class="message-actions">
+                            ${!msg.is_read ? `
+                                <button class="btn btn-success" onclick="markAsRead(${msg.id})">
+                                    ✅ Oznacz jako przeczytaną
+                                </button>
+                            ` : ''}
+                            <button class="btn btn-danger" onclick="deleteMessage(${msg.id})">
+                                🗑️ Usuń
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Enhanced stats update
+        function updateStats() {
+            const total = messages.length;
+            const newCount = messages.filter(m => !m.is_read).length;
+            const readCount = messages.filter(m => m.is_read).length;
+
+            document.getElementById('total-count').textContent = total;
+            document.getElementById('new-count').textContent = newCount;
+            document.getElementById('read-count').textContent = readCount;
+
+            console.log(`📊 Stats updated: ${total} total, ${newCount} new, ${readCount} read`);
+        }
+
+        // Enhanced mark as read
+        async function markAsRead(id) {
+            try {
+                console.log(`📝 Marking message ${id} as read...`);
+                await fetchWithRetry(`/api/messages/${id}/read`, {
+                    method: 'PUT'
+                });
+
+                const msg = messages.find(m => m.id === id);
+                if (msg) {
+                    msg.is_read = true;
+                    displayMessages();
+                    updateStats();
+                    console.log(`✅ Message ${id} marked as read`);
+                }
+            } catch (error) {
+                console.error('❌ Failed to mark as read:', error);
+                alert(`Błąd podczas aktualizacji: ${error.message}`);
+            }
+        }
+
+        // Enhanced delete message
+        async function deleteMessage(id) {
+            if (!confirm('Czy na pewno chcesz usunąć tę wiadomość?')) {
+                return;
+            }
+
+            try {
+                console.log(`🗑️ Deleting message ${id}...`);
+                await fetchWithRetry(`/api/messages/${id}`, {
+                    method: 'DELETE'
+                });
+
+                messages = messages.filter(m => m.id !== id);
+                displayMessages();
+                updateStats();
+                console.log(`✅ Message ${id} deleted`);
+            } catch (error) {
+                console.error('❌ Failed to delete:', error);
+                alert(`Błąd podczas usuwania: ${error.message}`);
+            }
+        }
+
+        // Mark all as read
+        async function markAllAsRead() {
+            const unreadMessages = messages.filter(m => !m.is_read);
+            if (unreadMessages.length === 0) {
+                alert('Wszystkie wiadomości są już przeczytane!');
+                return;
+            }
+
+            if (!confirm(`Czy na pewno chcesz oznaczyć ${unreadMessages.length} wiadomości jako przeczytane?`)) {
+                return;
+            }
+
+            try {
+                console.log(`📝 Marking ${unreadMessages.length} messages as read...`);
+
+                // Mark all as read in parallel
+                await Promise.all(unreadMessages.map(msg =>
+                    fetchWithRetry(`/api/messages/${msg.id}/read`, {
+                        method: 'PUT'
+                    })
+                ));
+
+                // Update local data
+                messages.forEach(msg => msg.is_read = true);
+                displayMessages();
+                updateStats();
+                console.log(`✅ All messages marked as read`);
+            } catch (error) {
+                console.error('❌ Failed to mark all as read:', error);
+                alert(`Błąd podczas aktualizacji: ${error.message}`);
+            }
+        }
+
+        // Utility functions
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatDate(dateString) {
+            try {
+                const date = new Date(dateString);
+                return date.toLocaleString('pl-PL', {
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+            } catch (error) {
+                console.error('Date formatting error:', error);
+                return dateString;
+            }
+        }
+
+        // Auto-refresh every 30 seconds
+        let autoRefreshInterval;
+
+        function startAutoRefresh() {
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+            }
+            autoRefreshInterval = setInterval(() => {
+                if (!isLoading) {
+                    console.log('🔄 Auto-refreshing messages...');
+                    loadMessages();
+                }
+            }, 30000);
+        }
+
+        function stopAutoRefresh() {
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+                autoRefreshInterval = null;
+            }
+        }
+
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🚀 Page loaded, initializing...');
+            loadMessages();
+            startAutoRefresh();
+        });
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', function() {
+            stopAutoRefresh();
+        });
+
+        // Handle visibility change (pause auto-refresh when tab is not visible)
+        document.addEventListener('visibilitychange', function() {
+            if (document.hidden) {
+                stopAutoRefresh();
+            } else {
+                startAutoRefresh();
+                if (messages.length === 0) {
+                    loadMessages();
+                }
+            }
+        });
+    </script>
+</body>
+
+</html>

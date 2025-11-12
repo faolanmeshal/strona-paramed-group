@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="pl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wiadomości - Paramed Group</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: #2c3e50;
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .stat-label {
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px;
+        }
+
+        .btn-primary {
+            background: #007bff;
+            color: white;
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: #666;
+        }
+
+        .message-card {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            overflow: hidden;
+        }
+
+        .message-header {
+            background: #f8f9fa;
+            padding: 15px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .message-body {
+            padding: 15px;
+        }
+
+        .message-subject {
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .message-text {
+            color: #555;
+            line-height: 1.5;
+            margin-bottom: 10px;
+        }
+
+        .message-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 50px;
+            color: #666;
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📧 Wiadomości z formularza kontaktowego</h1>
+        </div>
+
+        <div class="content">
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-number" id="total-count">-</div>
+                    <div class="stat-label">Wszystkie</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="new-count">-</div>
+                    <div class="stat-label">Nowe</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="read-count">-</div>
+                    <div class="stat-label">Przeczytane</div>
+                </div>
+            </div>
+
+            <div style="text-align: center; margin-bottom: 20px;">
+                <button class="btn btn-primary" onclick="loadMessages()">🔄 Odśwież</button>
+            </div>
+
+            <div id="loading" class="loading">
+                <p>Ładowanie wiadomości...</p>
+            </div>
+
+            <div id="messages" style="display: none;">
+                <!-- Wiadomości będą tutaj -->
+            </div>
+
+            <div id="empty" class="empty" style="display: none;">
+                <h3>📭 Brak wiadomości</h3>
+                <p>Nie ma jeszcze żadnych wiadomości z formularza kontaktowego.</p>
+            </div>
+
+            <div id="error" class="error" style="display: none;">
+                <strong>❌ Błąd!</strong>
+                <p>Nie udało się załadować wiadomości.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let messages = [];
+
+        async function loadMessages() {
+            console.log('🔄 Ładowanie wiadomości...');
+
+            const loading = document.getElementById('loading');
+            const messagesDiv = document.getElementById('messages');
+            const emptyDiv = document.getElementById('empty');
+            const errorDiv = document.getElementById('error');
+
+            loading.style.display = 'block';
+            messagesDiv.style.display = 'none';
+            emptyDiv.style.display = 'none';
+            errorDiv.style.display = 'none';
+
+            try {
+                console.log('📡 Wysyłanie żądania do /api/messages...');
+                const response = await fetch('/api/messages');
+                console.log('📡 Status odpowiedzi:', response.status);
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const responseText = await response.text();
+                console.log('📥 Raw response:', responseText);
+
+                messages = JSON.parse(responseText);
+                console.log('✅ Załadowano wiadomości:', messages.length);
+                console.log('✅ Pierwsza wiadomość:', messages[0]);
+
+                loading.style.display = 'none';
+
+                if (messages.length === 0) {
+                    emptyDiv.style.display = 'block';
+                } else {
+                    messagesDiv.style.display = 'block';
+                    displayMessages();
+                    updateStats();
+                }
+
+            } catch (error) {
+                console.error('❌ Błąd:', error);
+                loading.style.display = 'none';
+                errorDiv.style.display = 'block';
+                document.getElementById('error').innerHTML = `<strong>❌ Błąd!</strong><p>${error.message}</p>`;
+            }
+        }
+
+        function displayMessages() {
+            const messagesDiv = document.getElementById('messages');
+            console.log('🎨 Wyświetlanie wiadomości:', messages.length);
+
+            messagesDiv.innerHTML = messages.map(msg => `
+                <div class="message-card">
+                    <div class="message-header">
+                        <h3>${escapeHtml(msg.name)}</h3>
+                        <p>📧 ${escapeHtml(msg.email)}</p>
+                        <p>📅 ${formatDate(msg.created_at)}</p>
+                        <p>Status: ${msg.is_read ? 'Przeczytana' : 'Nowa'}</p>
+                    </div>
+                    <div class="message-body">
+                        <div class="message-subject">Temat: ${escapeHtml(msg.subject)}</div>
+                        <div class="message-text">${escapeHtml(msg.message)}</div>
+                        ${msg.phone ? `<p>📞 ${escapeHtml(msg.phone)}</p>` : ''}
+                        <div class="message-actions">
+                            ${!msg.is_read ? `
+                                <button class="btn btn-success" onclick="markAsRead(${msg.id})">
+                                    ✅ Oznacz jako przeczytaną
+                                </button>
+                            ` : ''}
+                            <button class="btn btn-danger" onclick="deleteMessage(${msg.id})">
+                                🗑️ Usuń
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateStats() {
+            const total = messages.length;
+            const newCount = messages.filter(m => !m.is_read).length;
+            const readCount = messages.filter(m => m.is_read).length;
+
+            document.getElementById('total-count').textContent = total;
+            document.getElementById('new-count').textContent = newCount;
+            document.getElementById('read-count').textContent = readCount;
+
+            console.log(`📊 Statystyki: ${total} wszystkich, ${newCount} nowych, ${readCount} przeczytanych`);
+        }
+
+        async function markAsRead(id) {
+            try {
+                console.log(`📝 Oznaczanie wiadomości ${id} jako przeczytanej...`);
+                const response = await fetch(`/api/messages/${id}/read`, {
+                    method: 'PUT'
+                });
+
+                if (response.ok) {
+                    const msg = messages.find(m => m.id === id);
+                    if (msg) {
+                        msg.is_read = true;
+                        displayMessages();
+                        updateStats();
+                        console.log(`✅ Wiadomość ${id} oznaczona jako przeczytana`);
+                    }
+                }
+            } catch (error) {
+                console.error('❌ Błąd podczas oznaczania:', error);
+                alert('Błąd podczas aktualizacji');
+            }
+        }
+
+        async function deleteMessage(id) {
+            if (!confirm('Usunąć tę wiadomość?')) return;
+
+            try {
+                console.log(`🗑️ Usuwanie wiadomości ${id}...`);
+                const response = await fetch(`/api/messages/${id}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    messages = messages.filter(m => m.id !== id);
+                    displayMessages();
+                    updateStats();
+                    console.log(`✅ Wiadomość ${id} usunięta`);
+                }
+            } catch (error) {
+                console.error('❌ Błąd podczas usuwania:', error);
+                alert('Błąd podczas usuwania');
+            }
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatDate(dateString) {
+            try {
+                const date = new Date(dateString);
+                return date.toLocaleString('pl-PL');
+            } catch (error) {
+                console.error('Date formatting error:', error);
+                return dateString;
+            }
+        }
+
+        // Start when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🚀 Strona załadowana, rozpoczynam ładowanie wiadomości...');
+            loadMessages();
+        });
+    </script>
+</body>
+
+</html>
